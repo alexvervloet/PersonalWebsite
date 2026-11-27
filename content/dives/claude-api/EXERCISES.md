@@ -61,15 +61,18 @@ message must be `user`.
 
 ## Section 4: The knobs
 
-**Predict, then run.** You run `examples/03_temperature.py` twice at
-`temperature=0`. How similar will the answers be? Now twice at `temperature=1.0`
-(Claude's *maximum*; note the range is 0-1, not 0-2)?
+**Predict, then run.** `examples/03_temperature.py` sends `temperature=0.0` to Claude
+Haiku 4.5, then runs an open prompt three times and a tightly constrained one three
+times. What does the server say about the temperature? How many distinct slogans do
+you expect from each prompt?
 
 <details><summary>▸ Answer</summary>
 
-At `0` they'll be nearly identical (focused, near-deterministic, though never a
-100% guarantee). At `1.0` they'll vary. Note Claude's temperature range tops out
-at 1.0, unlike some other APIs that go to 2.0.
+The temperature request is a 400 ("Extra inputs are not permitted"): since API version
+2026-10-21 Claude rejects the sampling knobs on every model. The open prompt usually
+gives three different slogans. The constrained one often gives the same slogan three
+times, though that's the model's call, which is why the example counts instead of
+promising. Consistency on Claude now comes from the prompt, not the sampler.
 </details>
 
 **Do.** In `examples/04_max_tokens.py`, set `max_tokens` to something tiny like
@@ -83,24 +86,18 @@ natural finish shows `"end_turn"`. Watching `stop_reason` is how you detect
 truncated answers in real code.
 </details>
 
-**Recall.** On Opus 4.7 and newer, what happens if you send a `temperature` or
-`top_p` parameter, and what replaced those knobs? And what changed a second time
-in `anthropic` 1.0?
+**Recall.** Claude's sampling knobs went away in steps. What happened on Opus 4.7, what
+did `anthropic` 1.0 change, and what did API version 2026-10-21 change?
 
 <details><summary>▸ Answer</summary>
 
-The request **errors**, a 400. Those sampling knobs were removed on Opus 4.7 and
-everything after it, Sonnet 5, Opus 5 and Fable 5/5.1 included. They steer through
-prompting plus **effort** and **thinking** controls instead (see Section 8 /
-`examples/11_thinking.py`). The knobs still work on the workhorse models like Haiku
-4.5 and are worth understanding, but know the frontier is moving past them.
-
-The second change is in the client, not the server. `anthropic` 1.0 removed
-`temperature`, `top_p`, and `top_k` from the `messages.create()` signature, so you
-can't pass them as keyword arguments on **any** model. Where the server still takes
-them, you send them as `extra_body={"temperature": 0.2}`. Worth separating the two:
-one is a model capability that's gone, the other is an SDK that stopped typing a
-parameter it no longer considers part of the API.
+Opus 4.7 and the models after it returned a 400 for a non-default `temperature` or
+`top_p`; they steer through prompting plus **effort** and **thinking** instead (see
+Section 8 / `examples/11_thinking.py`). `anthropic` 1.0 removed the three knobs from the
+`messages.create()` signature, so they could only travel in `extra_body`, and only the
+older models still took them. API version 2026-10-21, the default from `anthropic` 2.0,
+rejects them on every model, even at their default values. Worth separating the three:
+a model capability, an SDK's typing, and an API version. Each one moved on its own date.
 </details>
 
 ---
@@ -172,17 +169,15 @@ call to show you the size and cost estimate, so it needs the key but costs
 nothing.
 </details>
 
-**Do.** Run `ask.py snippets/buggy.py "Is there a bug here?" --model claude-opus-4-8
---temperature 0`. Watch the note it prints about the temperature flag. Why does it
-drop the flag instead of crashing?
+**Do.** Run `ask.py snippets/buggy.py "Is there a bug here?" --temperature 0`. Watch
+the note it prints about the temperature flag. Why does it drop the flag instead of
+sending it?
 
 <details><summary>▸ Answer</summary>
 
-Opus 4.8 rejects the sampling knobs, so sending `temperature` would error. The tool
-knows this (see its `SAMPLING_REMOVED` set) and drops the flag for those models, a
-small example of writing code that survives the API's frontier moving. On the models
-that do still take it, look at how it's sent: `extra_body`, not a keyword argument,
-because `anthropic` 1.0 removed it from the method signature.
+Sending it would be a 400 on every Claude model since API version 2026-10-21. The tool
+keeps the flag so it can say so, instead of crashing or silently ignoring what you asked
+for: a small example of code that tells you when the API has moved under it.
 </details>
 
 **Stretch.** Point `ask.py` at one of your own files and compare the dry-run

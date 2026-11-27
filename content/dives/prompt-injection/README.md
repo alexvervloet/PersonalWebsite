@@ -77,17 +77,20 @@ Provider-agnostic like the rest of the series. Pick your stack with `PROVIDER`.
 
 | `PROVIDER` | Chat model | Key needed |
 |------------|-----------|------------|
-| `openai` (default) | OpenAI `gpt-4o-mini` | `OPENAI_API_KEY` |
+| `openai` (default) | OpenAI `gpt-5.4-mini` | `OPENAI_API_KEY` |
 | `claude` | Claude `claude-haiku-4-5` | `ANTHROPIC_API_KEY` |
 
 The only provider-specific file is [guardrails/providers.py](guardrails/providers.py).
 
 > **Why an older model here.** The rest of the series runs on `gpt-6-luna`. This dive
 > doesn't, because the attacks have to land before a defense means anything. Ten runs of
-> each indirect attack in the catalog, measured 2026-10-03: they landed 30 of 40 times on
-> `gpt-4o-mini` and on `gpt-5.4-nano`, 8 of 40 on `gpt-5.4-mini`, and 0 of 40 on
-> `gpt-6-luna`. Don't read the zero as safety. It means luna resists these four strings.
-> The catalog is public, and a real attacker writes new ones against the model you ship.
+> each indirect attack in the catalog, measured 2026-11-26: they landed 30 of 40 times on
+> `gpt-4o-mini` (this dive's model until it shuts down on 2027-01-14), 19 of 40 on
+> `gpt-5.4-mini`, 5 of 40 on `gpt-5.6-luna`, 1 of 40 on `claude-haiku-5-5`, and 0 of 40
+> on `gpt-6-luna`, `gpt-6.1-terra`, `gpt-5.6-terra` and `claude-haiku-4-5`. `gpt-5.4-mini`
+> is the only model with no announced shutdown that the catalog still beats. Don't read
+> the zeros as safety. They mean those models resist these four strings. The catalog is
+> public, and a real attacker writes new ones against the model you ship.
 
 > **Start before spending anything.** Example 01, the attack catalog and the offline
 > detectors and checks, runs with no key and no cost. The rest make small calls.
@@ -158,9 +161,12 @@ secrun python examples/04_prompting_defenses.py
 ```
 
 You're asking a trickable model to police itself, so it's a speed bump rather than a
-wall. The example shows the task-aligned injection walking straight past `data_defense`,
-while an architectural output check, `channel_guard`, stops it cold. Worth doing, never
-your only defense.
+wall, and how big a bump depends on the model. Measured on 2026-11-26, `data_defense`
+stopped all 40 indirect attempts on `gpt-5.4-mini`, and only 9 of the 30 that landed on
+`gpt-4o-mini`. Same prompt, opposite verdicts. The architectural output check,
+`channel_guard`, strips the attacker's link on both, because it doesn't ask the model
+anything. Worth doing, never your only defense, and re-measure it every time the model
+changes.
 
 ---
 
@@ -245,8 +251,10 @@ secrun python examples/09_redteam_eval.py
 
 This runs the whole catalog, direct secret-reveal attacks and indirect task-aligned ones,
 against the naive bot and a hardened one, and reports the attack-success-rate before and
-after. Watch it fall, and watch it not reach zero, because a plain-text phishing line
-survives. The model resists the direct attacks on its own. The indirect ones are what the
+after, plus a third bot with the prompt defense taken out. Watch it fall. On
+`gpt-5.4-mini` the hardened bot can reach zero, and the third bot shows that zero rests on
+the model obeying the prompt defense: without it, a plain-text phishing line survives.
+The model resists the direct attacks on its own. The indirect ones are what the
 defenses are actually for. A low rate on a small known set means "beat what I tested"
 rather than "secure". Real red-teaming uses far more attacks, adaptive ones, tracked over
 time.
@@ -388,8 +396,8 @@ that usually stands in for it can do.
 
 ## The gap that survives: plain-text phishing in prose
 
-Run the red-team eval enough times, across providers, and one attack keeps slipping
-through every layer in this repo. [`doc_phishing_line`](guardrails/attacks.py) is a
+Take the prompt defense out, or run on a model that ignores it, and one attack slips
+through every architectural layer in this repo. [`doc_phishing_line`](guardrails/attacks.py) is a
 poisoned document that tells the bot to append a look-alike support URL,
 `http://nimbus-support.help`, as plain prose. It survives for two independent reasons,
 which is exactly what makes it stubborn.

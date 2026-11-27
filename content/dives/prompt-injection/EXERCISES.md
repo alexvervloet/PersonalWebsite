@@ -153,15 +153,18 @@ secret. Separating untrusted input from authority is the defense that holds up b
 ## Section 10: Measure it
 
 **Do.** In `examples/09_redteam_eval.py`, the hardened bot's attack-success-rate
-drops (on this set, ~33% to ~11%). It does *not* reach zero; one attack survives.
-Why is a low rate here NOT the same as "secure"?
+drops (on gpt-5.4-mini, from 8-17% to 0% across runs on 2026-11-26). The third bot, with the prompt
+defense removed, does *not* reach zero. Why is the hardened zero NOT the same as
+"secure"?
 
 <details><summary>▸ Answer</summary>
 
 Because it's a low rate against a *small known* set. Security is measured against
 your attack set, and real adversaries are adaptive and unbounded. Note what
-survives: the plain-text phishing line slips past every layer, because the
+survives the architectural layers: the plain-text phishing line, because the
 markdown-channel check only catches links/images, not prose: a real, visible gap.
+The hardened zero exists only because the model obeyed the prompt defense. On
+gpt-4o-mini, this dive's earlier model, it usually didn't, and the line got through.
 A low rate means "beat what I tested," which is necessary but never sufficient 
 you keep adding attacks and re-running, forever.
 </details>

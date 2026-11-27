@@ -126,9 +126,10 @@ voice.
 
 These parameters control how the model answers. Each one has its own runnable example.
 
-### temperature, or how bold the word choices are
-`0.0` is focused and repeatable, `1.0` is the most varied and also Claude's default.
-Claude's range is 0.0 to 1.0 rather than 0 to 2. For code and facts, go low.
+### temperature, or how bold the word choices are (no longer on Claude)
+`0.0` is focused and repeatable, `1.0` is the most varied. Claude's range was 0.0 to 1.0
+rather than OpenAI's 0 to 2. Claude now rejects it on every model; the example shows the
+error and what to do instead. See the note under the quick reference.
 ```bash
 secrun python examples/03_temperature.py
 ```
@@ -142,9 +143,10 @@ own.
 secrun python examples/04_max_tokens.py
 ```
 
-### top_p, or how many options the model may consider
+### top_p, or how many options the model may consider (no longer on Claude)
 Nucleus sampling. `0.1` allows only the most obvious tokens, `1.0` allows everything and
-is the default. Tune temperature or top_p, never both. They interact in confusing ways.
+is the default. Where it exists, tune temperature or top_p, never both. Claude rejects it
+like temperature.
 ```bash
 secrun python examples/05_top_p.py
 ```
@@ -160,16 +162,17 @@ secrun python examples/06_stop_sequences.py
 
 | Knob | Range | Raise it to... | Default |
 |------|-------|----------------|---------|
-| `temperature` | 0.0–1.0 | get more variety | 1.0 |
-| `top_p` | 0.0–1.0 | widen the pool of candidate words | 1.0 |
+| `temperature` | 0.0–1.0 (rejected since 2026-10-21) | get more variety | 1.0 |
+| `top_p` | 0.0–1.0 (rejected since 2026-10-21) | widen the pool of candidate words | 1.0 |
 | `max_tokens` | ≥1 | allow a longer answer | *(required, no default)* |
 | `stop_sequences` | list of strings | end at a specific marker | none |
 
-> **Where this is going.** Anthropic's newest models, Claude Opus 4.8 and Claude Fable
-> 5, have removed the sampling knobs `temperature`, `top_p`, and `top_k` entirely.
-> Sending them errors. Those models steer through prompting plus the effort and thinking
-> controls in Section 8 instead. The knobs above still work on the workhorse models and
-> are worth understanding, but the newest models have moved past them.
+> **Gone from Claude.** `temperature` and `top_p` are still worth understanding, because
+> OpenAI and local models take them. Claude no longer does. Opus 4.7 and later rejected
+> them first, and API version 2026-10-21, which `anthropic` 2.0 sends by default, returns
+> a 400 for `temperature`, `top_p` or `top_k` on every model, Haiku 4.5 included.
+> Examples 03 and 05 send them anyway and print the error. Consistency now comes from the
+> prompt, and the newest models add the effort and thinking controls in Section 8.
 
 ---
 
@@ -234,7 +237,7 @@ secrun python hands_on/ask.py snippets/buggy.py "Is there a bug here?" --dry-run
 # For real:
 secrun python hands_on/ask.py snippets/buggy.py "Is there a bug here?"
 
-# Now turn the knobs you just learned:
+# Now turn the knobs you just learned (temperature prints a note and is dropped):
 secrun python hands_on/ask.py snippets/buggy.py "Rewrite this cleanly" --temperature 0
 secrun python hands_on/ask.py snippets/buggy.py "List the issues" --max-tokens 200 --stop "4."
 secrun python hands_on/ask.py snippets/buggy.py "Explain this" --model claude-sonnet-4-6
@@ -245,9 +248,9 @@ source in [hands_on/ask.py](hands_on/ask.py). It's commented as a tutorial, espe
 `build_messages()`, which assembles the request with the system prompt kept separate,
 and the usage and cost reporting at the end.
 
-**Suggested exercise:** point `hands_on/ask.py` at your *own* code, try the same question
-at `--temperature 0` vs `--temperature 1`, and watch both the answers and the
-cost change.
+**Suggested exercise:** point `hands_on/ask.py` at your *own* code, ask the same question
+three times, then add "answer in one short paragraph, no code" and ask three more times.
+Watch how much the constraint narrows the answers, and how the cost changes.
 
 ---
 

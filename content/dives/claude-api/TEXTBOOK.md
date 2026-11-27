@@ -28,7 +28,7 @@ A handful of parameter-level differences look like trivia and aren't. Each encod
 
 **`max_tokens` is required.** Every Claude request must state the most output it'll accept; there's no "up to the model maximum" default. This annoys newcomers precisely because it does its job. Output tokens are the expensive kind, and an unbounded default means your bill's worst case is set by the model's enthusiasm rather than by you. Requiring the cap forces a budgeting decision to the front of every request. After the Production dive you'll recognize this as a provider building a guardrail into the interface itself, and you may find you miss it on APIs that let you omit it.
 
-**Temperature runs 0 to 1, not 0 to 2.** Same knob, different scale, and a reminder that these numbers aren't portable constants. A temperature copied from an OpenAI code sample into a Claude call means something different. Translate settings when you switch providers; never paste them.
+**Temperature ran 0 to 1, not 0 to 2, and now it doesn't run at all.** Same knob, different scale, which was the first reminder that these numbers aren't portable constants: a temperature copied from an OpenAI code sample into a Claude call meant something different. Then Claude removed it. Since API version 2026-10-21, sending `temperature`, `top_p` or `top_k` to any Claude model is a 400. Translate settings when you switch providers, and sometimes the translation is "delete this line and say it in the prompt."
 
 **The stop reason speaks the same truth in a different accent.** Where OpenAI says `finish_reason: "length"`, Claude says `stop_reason: "max_tokens"`; where one says `"stop"`, the other says `"end_turn"`. The lesson from Chapter 1 stands unchanged: check it on every response, because a truncated answer that your code treats as complete is a bug you won't notice until a user does.
 
@@ -42,7 +42,7 @@ Why does deliberation help at all? A language model produces each token in rough
 
 Being able to read the scratch work matters more than it first appears. When a model gets a hard question wrong, the transcript of its thinking usually shows you where: a misread constraint, a wrong assumption adopted early and never revisited. That converts debugging from vibes to evidence. One honest caution, established by interpretability research (Anthropic's own among it): a model's stated reasoning isn't guaranteed to be a faithful record of its actual computation. Read thinking blocks as a useful window, not a sworn deposition.
 
-What you steer here is **effort**: how hard to think, dialed low for routine questions and high for genuinely hard ones. And this points at where the whole field is heading. On Anthropic's newest models, the classic sampling knobs (temperature, top_p, top_k) are gone entirely; sending them is an error. Steering has moved from "how random should the word choices be" to "how much deliberation should this question get." The knobs you learned remain worth knowing, both because the workhorse models still use them and because they teach you what sampling is. But you're learning them at the moment the frontier is trading them in, and it's better to know that than to discover it from an error message.
+What you steer here is **effort**: how hard to think, dialed low for routine questions and high for genuinely hard ones. And this points at where the whole field is heading. On Claude, the classic sampling knobs (temperature, top_p, top_k) are gone entirely: the newest models dropped them first, and API version 2026-10-21 removed them from every model. Steering has moved from "how random should the word choices be" to "how much deliberation should this question get." The knobs remain worth knowing, because OpenAI and local models still use them and because they teach you what sampling is. But Claude has already traded them in, and it's better to know that than to discover it from an error message.
 
 ## 2.5 Tool use, and a company that went all in on it
 
@@ -71,7 +71,7 @@ For reference, the differences in one place. Everything not listed here transfer
 | Response shape | `message.content` string, plus side fields | list of typed content blocks |
 | System instructions | first message, role `system` | top-level `system` parameter |
 | Output cap | `max_tokens` optional | `max_tokens` required |
-| Temperature range | 0 to 2 | 0 to 1 (removed on newest models) |
+| Temperature range | 0 to 2 | 0 to 1, removed on every model since API version 2026-10-21 |
 | "Why did it stop?" | `finish_reason`: `stop`, `length` | `stop_reason`: `end_turn`, `max_tokens` |
 | Token counting | offline, tiktoken | free API endpoint, tokenizer private |
 | Prompt caching | automatic | explicit `cache_control`, ~1.25x write / ~0.1x read |
